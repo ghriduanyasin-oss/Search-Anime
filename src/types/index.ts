@@ -3,7 +3,7 @@ export interface Anime {
     title: string;
     images: { webp: { image_url: string} };
     score: number;
-    sypnopsis: string;
+    synopsis: string;
 }
 
 export interface JikanResponse {

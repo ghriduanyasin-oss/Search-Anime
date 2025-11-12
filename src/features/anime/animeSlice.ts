@@ -11,10 +11,20 @@ export const fetchAnime = createAsyncThunk(
     const source = axios.CancelToken.source();
     cancel = source.cancel;
     const { data } = await axios.get<JikanResponse>(
-      `https://api.jikan.moe/v4/anime?q=${query}&page=${page}&limit=10`,
+      `https://api.jikan.moe/v4/anime?q=${query}&page=${page}&limit=24`,
       { cancelToken: source.token }
     );
     return data;
+  }
+);
+
+export const fetchAnimeDetail = createAsyncThunk(
+  'anime/fetchDetail',
+  async (id: string) => {
+    const { data } = await axios.get<{ data: Anime }>(
+      `https://api.jikan.moe/v4/anime/${id}`
+    );
+    return data.data;          // strip wrapper
   }
 );
 
@@ -24,6 +34,9 @@ interface AnimeState {
     error: string | null;
     page: number;
     hasNext: boolean;
+    detail: Anime | null;
+    detailLoading: boolean;
+    detailError: string | null;
 }
 
 const initialState: AnimeState = {
@@ -32,12 +45,21 @@ const initialState: AnimeState = {
     error: null,
     page: 1,
     hasNext: false,
+    detail: null,
+    detailLoading: false,
+    detailError: null
 }
 
-const aniemSlice = createSlice({
+const animeSlice = createSlice({
     name: 'anime',
     initialState,
-    reducers: {},
+    reducers: {
+      clearResults: (state) => {
+      state.items = [];          // wipe old cards instantly
+      state.page = 1;            // optional: reset page
+      state.hasNext = false;
+    },
+    },
     extraReducers: (builder) => {
         builder
             .addCase(fetchAnime.pending, (state) => {
@@ -54,8 +76,20 @@ const aniemSlice = createSlice({
                 state.loading = false;
                 state.error = action.error.message ?? 'Network Error';
             })
+            .addCase(fetchAnimeDetail.pending, (state) => {
+                state.detailLoading = true;
+                state.detailError = null;
+                })
+            .addCase(fetchAnimeDetail.fulfilled, (state, action) => {
+                state.detailLoading = false;
+                state.detail = action.payload;
+                })
+            .addCase(fetchAnimeDetail.rejected, (state, action) => {
+                state.detailLoading = false;
+                state.detailError = action.error.message ?? 'Failed to load details';
+                });
             
     },
 });
-
-export default aniemSlice.reducer;
+export const { clearResults } = animeSlice.actions;
+export default animeSlice.reducer;
